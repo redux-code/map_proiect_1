@@ -80,4 +80,34 @@ inline ApiResponse GetContact(const ContactBook& book, std::string_view id_text)
     return {200, ContactToJson(*contact)};
 }
 
+// GET /contacts?category=...&q=...
+// A missing parameter means "no filter"; when both are given, both apply.
+inline ApiResponse ListContacts(const ContactBook& book,
+                                const std::optional<std::string>& category,
+                                const std::optional<std::string>& query) {
+    nlohmann::json items = nlohmann::json::array();
+    for (const Contact& contact : book.List(category, query)) {
+        items.push_back(ContactToJson(contact));
+    }
+    return {200, items};
+}
+
+// DELETE /contacts/{id}
+inline ApiResponse DeleteContact(ContactBook& book, std::string_view id_text) {
+    const std::optional<int> id = ParseId(id_text);
+    if (!id || !book.Remove(*id)) {
+        return {404, ErrorBody("not_found", "contact does not exist")};
+    }
+    return {204, nullptr};
+}
+
+// GET /stats
+inline ApiResponse Stats(const ContactBook& book) {
+    nlohmann::json by_category = nlohmann::json::object();
+    for (const auto& [category, count] : book.CountByCategory()) {
+        by_category[category] = count;
+    }
+    return {200, {{"total", book.Total()}, {"by_category", by_category}}};
+}
+
 }  // namespace map_project
