@@ -4,6 +4,8 @@
 
 #include <chrono>
 #include <iostream>
+#include <optional>
+#include <string>
 
 #include <httplib.h>
 
@@ -58,6 +60,26 @@ int main() {
                [&](const httplib::Request& request, httplib::Response& response) {
                    Send(response, GetContact(book, request.matches[1].str()));
                });
+
+    server.Get("/contacts", [&](const httplib::Request& request, httplib::Response& response) {
+        // has_param tells "not sent" apart from "sent empty", so ?q= is a real (empty) filter.
+        const auto param = [&](const char* name) -> std::optional<std::string> {
+            if (!request.has_param(name)) {
+                return std::nullopt;
+            }
+            return request.get_param_value(name);
+        };
+        Send(response, ListContacts(book, param("category"), param("q")));
+    });
+
+    server.Delete(R"(/contacts/(\d+))",
+                  [&](const httplib::Request& request, httplib::Response& response) {
+                      Send(response, DeleteContact(book, request.matches[1].str()));
+                  });
+
+    server.Get("/stats", [&](const httplib::Request&, httplib::Response& response) {
+        Send(response, Stats(book));
+    });
 
     // httplib calls this for every 4xx/5xx, including the ones our routes return.
     // Only fill in a body when the route did not write one (unknown path).
