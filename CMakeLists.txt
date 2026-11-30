@@ -5,6 +5,10 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 include(FetchContent)
+# doctest v2.4.11 declares cmake_minimum_required(VERSION 3.0). CMake 4 refuses
+# anything below 3.5, so without this the test build fails on newer runners.
+# Older CMake versions (like the one in the Docker image) simply ignore it.
+set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
 
 # cpp-httplib links against OpenSSL, zlib and brotli when it finds them.
 # The gcc build image has them, debian-slim does not, so the binary would fail
